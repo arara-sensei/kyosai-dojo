@@ -1,0 +1,7 @@
+# あらら先生の教採道場
+
+教員採用試験の4択練習アプリ（無料）。公開URL：https://app.kyouinsaiyousiken.com/
+
+- index.html … アプリ本体
+- questions.json … 問題データ（すべてオリジナル問題）
+- 問題は毎日自動で追加・見直しされます。
