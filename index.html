@@ -89,6 +89,8 @@ input[type=date]{font:inherit;font-size:16px;width:100%;min-height:48px;padding:
 .news{border:2px solid var(--yel)}.newsHead{display:flex;align-items:center;gap:8px}
 .newb{background:var(--ng);color:#fff;font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.exp .src{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px}.exp .src b{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--line);font-size:12px}
+a.rep{display:block;text-align:center;line-height:40px}
 </style>
 </head>
 <body>
@@ -190,35 +192,22 @@ function question(){const q=run.list[run.i],mock=run.mode==="模試",done=run.ch
  <span class="tag">${esc(q.k==="専門教養"?q.s:q.k)}</span> <span class="tag sub">${esc(q.f)}</span><div class="qtext">${esc(q.q)}</div>
  ${q.opts.map((o,k)=>{let c="";if(done){if(o===q.a)c="ok";else if(o===run.chosen)c="ng"}else if(mock&&o===run.chosen)c="sel";
   return `<button class="opt ${c}" data-k="${k}" ${done?"disabled":""}><em>${"アイウエ"[k]}</em><span>${esc(o)}</span></button>`}).join("")}
- ${done?`<div class="verdict" style="color:var(${run.chosen===q.a?"--ok":"--ng"})">${run.chosen===q.a?"正解！":"不正解"}</div><div class="exp">${esc(q.e)}</div><button class="rep" id="rep">この問題のまちがいを報告する</button>`:""}
+ ${done?`<div class="verdict" style="color:var(${run.chosen===q.a?"--ok":"--ng"})">${run.chosen===q.a?"正解！":"不正解"}</div><div class="exp">${esc(q.e)}${srcHtml(q)}</div><a class="rep" href="${reportUrl(q)}" target="_blank" rel="noopener">この問題のまちがいを報告する</a>`:""}
  ${done||(mock&&run.chosen!==null)?`<button class="btn ${run.i+1===run.list.length?"yel":""}" id="next">${run.i+1===run.list.length?"結果を見る":"次の問題へ"}</button>`:""}</div>`;
  if(mock)tick();
  view.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{if(done)return;run.chosen=q.opts[+b.dataset.k];if(!mock)record(q,run.chosen);question()});
  const nx=document.getElementById("next");if(nx)nx.onclick=()=>{if(mock)record(q,run.chosen);run.chosen=null;run.i++;run.i>=run.list.length?finish():question()};
- const rp=document.getElementById("rep");if(rp)rp.onclick=()=>report(q);
  const bm=document.getElementById("bm");if(bm)bm.onclick=()=>{S.bm[q.id]?delete S.bm[q.id]:S.bm[q.id]=1;save();question()};
  document.getElementById("quit").onclick=()=>{clearInterval(timerId);run.ans.length?finish():go("home")};window.scrollTo(0,0)}
-const REASONS=["正解がまちがっている","解説がまちがっている","正解が2つ以上ある","問題文が分かりにくい","その他"];
-function report(q){
- modal(`<h2>まちがいを報告</h2><p class="note" style="margin:0 0 10px">内容を選んでコピーし、あらら先生のInstagramにDMで送ってください。確認して直します。</p>
- <div class="chips">${REASONS.map((r,i)=>`<button class="chip" data-r="${i}" aria-pressed="${i===0}">${r}</button>`).join("")}</div>
- <textarea id="rnote" rows="3" placeholder="気づいたこと（任意）" style="width:100%;margin-top:10px;font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)"></textarea>
- <div class="row" style="grid-template-columns:1fr 1fr"><button class="btn ghost" id="mc">閉じる</button><button class="btn" id="rcopy">報告文をコピー</button></div>
- <a class="btn yel" id="rdm" href="https://ig.me/m/a_rarakorara_" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:8px">InstagramでDMを送る</a>
- <p class="note" id="rmsg" style="margin:8px 0 0">DMの宛先：@a_rarakorara_</p>`);
- let ri=0;
- document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{ri=+b.dataset.r;document.querySelectorAll("[data-r]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
- document.getElementById("mc").onclick=closeModal;
- document.getElementById("rcopy").onclick=async()=>{
-  const t=`【あらら先生の教採道場 問題の報告】\n問題ID：${q.id}\n内容：${REASONS[ri]}\n問題：${q.q}\n正解として表示：${q.a}\nコメント：${document.getElementById("rnote").value||"なし"}`;
-  try{await navigator.clipboard.writeText(t);document.getElementById("rmsg").textContent="コピーしました。DMに貼り付けて送ってください。"}
-  catch(e){document.getElementById("rnote").value=t;document.getElementById("rmsg").textContent="自動コピーできませんでした。上の欄の文章を選んでコピーしてください。"}}}
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSd6swBx2GSxi6AXw0bosJWzyFValER5YQZRqYkZeLOL23ChAA/viewform";
+function reportUrl(q){return FORM+"?usp=pp_url&entry.1257631914="+encodeURIComponent(q.id)+"&entry.982097881="+encodeURIComponent((q.q+"（正解として表示："+q.a+"）").slice(0,400))}
+function srcHtml(q){return q.src?`<div class="src"><b>根拠</b>${esc(q.src)}</div>`:""}
 
 function record(q,a){const ok=a===q.a;run.ans.push({q,a,ok});S.log.push({d:today(),id:q.id,k:q.k,s:q.s,f:q.f,ok});
  if(ok){if(run.mode==="復習")delete S.wrong[q.id]}else S.wrong[q.id]=1;save()}
 function finish(){clearInterval(timerId);const a=run.ans,c=a.filter(x=>x.ok).length,total=run.mode==="模試"?run.list.length:a.length;
  view.innerHTML=`<div class="card" style="text-align:center"><span class="tag">${run.mode}の結果</span><div style="font-size:52px;font-weight:900;line-height:1.1;margin:10px 0;color:var(--blue)">${c}<small style="font-size:22px"> / ${total}</small></div><div>正答率 <b>${pct(c,total)}%</b></div></div>
- <div class="card"><h2>ふり返り</h2><ol class="list">${a.map(x=>`<li><span style="color:var(${x.ok?"--ok":"--ng"});font-weight:900">${x.ok?"○":"×"}</span> ${esc(x.q.q.slice(0,40))}…<br><small class="note">正解：${esc(x.q.a)}${x.ok?"":"　／　あなた："+esc(x.a)}</small>${run.mode==="模試"&&!x.ok?`<div class="exp">${esc(x.q.e)}</div>`:""}</li>`).join("")}</ol>
+ <div class="card"><h2>ふり返り</h2><ol class="list">${a.map(x=>`<li><span style="color:var(${x.ok?"--ok":"--ng"});font-weight:900">${x.ok?"○":"×"}</span> ${esc(x.q.q.slice(0,40))}…<br><small class="note">正解：${esc(x.q.a)}${x.ok?"":"　／　あなた："+esc(x.a)}</small>${run.mode==="模試"&&!x.ok?`<div class="exp">${esc(x.q.e)}${srcHtml(x.q)}</div>`:""}</li>`).join("")}</ol>
  <button class="btn" id="back">ホームへ</button></div>`;run=null;
  document.getElementById("back").onclick=()=>go("home");window.scrollTo(0,0)}
 

@@ -1,0 +1,19 @@
+name: 問題データのチェック
+on:
+  push:
+    paths: ["questions.json", "validate.py"]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: 形式チェック（ひとつ前の版と比べて id が消えていないかも確認）
+        run: |
+          if git show HEAD~1:questions.json > /tmp/prev.json 2>/dev/null; then
+            python3 validate.py questions.json /tmp/prev.json
+          else
+            python3 validate.py questions.json
+          fi
