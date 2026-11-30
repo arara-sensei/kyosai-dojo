@@ -1,4 +1,4 @@
-# あらら先生の教採道場
+# 教員採用試験アプリ〜あらら先生
 
 教員採用試験の4択練習アプリ（無料）。公開URL：https://arara-sensei.github.io/kyosai-dojo/
 

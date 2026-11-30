@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>あらら先生の教採道場</title>
+<title>教員採用試験アプリ〜あらら先生</title>
 <meta name="description" content="教員採用試験の教職・一般・専門教養を4択で毎日練習できる無料アプリ">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f2a7a">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="教採道場">
+<meta name="apple-mobile-web-app-title" content="教採アプリ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +34,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 header{background:var(--deep);color:#fff;padding:18px 18px 22px;border-radius:0 0 22px 22px}
 header h1{margin:0;font-size:24px;font-weight:900;letter-spacing:.02em}
 header h1 b{color:var(--yel)}
+header h1 .post{display:block;margin-top:2px;font-size:13px;font-weight:700;opacity:.85;letter-spacing:.04em}
 header h1 .pre{display:block;font-size:13px;font-weight:700;opacity:.85;letter-spacing:.04em}
 .cd{margin-top:6px;font-size:14px;opacity:.9}
 .cd button{color:var(--yel);text-decoration:underline;font-size:14px;min-height:32px}
@@ -120,7 +121,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
 <body>
 <div class="app">
 <header>
-<h1><small class="pre">あらら先生の</small>教採<b>道場</b></h1>
+<h1>教員採用試験<b>アプリ</b><small class="post">〜あらら先生</small></h1>
 <div class="cd" id="cd"></div>
 <button id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -397,7 +398,7 @@ function installGuide(){const share=`<svg viewBox="0 0 24 24" width="22" height=
  <ol class="steps"><li><b>Safari</b>でこのページを開きます（ほかのアプリの中では追加できません）</li>
  <li>画面の下（iPadは右上）の共有ボタン ${share} を押します</li>
  <li>メニューを下にずらし「<b>ホーム画面に追加</b>」を押します</li>
- <li>右上の「<b>追加</b>」を押すと、ホーム画面に「教採道場」ができます</li></ol>`:`
+ <li>右上の「<b>追加</b>」を押すと、ホーム画面に「教採アプリ」ができます</li></ol>`:`
  <ol class="steps"><li><b>Chrome</b>でこのページを開きます</li><li>右上の「︙」メニューを押します</li><li>「<b>ホーム画面に追加</b>」または「<b>アプリをインストール</b>」を押します</li></ol>`}
  <p class="note">追加したアイコンから開くと、全画面で表示され、電波がないときも解けます。${ios?"iPhoneでは、ブラウザで解いた記録はホーム画面のアプリに自動では移りません。先に「設定 → 書き出す」でコードをコピーし、追加したアプリの「設定 → 読み込む」に貼り付けてください。":"これまでの学習記録はそのまま使えます。"}</p>
  <button class="btn" id="mc">閉じる</button>`);document.getElementById("mc").onclick=closeModal}
