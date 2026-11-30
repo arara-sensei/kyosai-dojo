@@ -9,7 +9,7 @@
 import json, re, sys, math, collections, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 600
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
 MIN = 10
 LAW_SHARE = 0.15  # 専門教科の学習指導要領の割合の目安
 
@@ -25,6 +25,13 @@ fields = collections.defaultdict(collections.Counter)
 for q in qs:
     fields[q["s"]][q["f"]] += 1
 
+# 目標表は「第1段階」。全教科が届いたら、目標を2倍・3倍…と自動で引き上げて増やし続ける
+stage = 1
+while all(cnt.get(s, 0) >= t * stage for s, (_, t) in targets.items()):
+    stage += 1
+if stage > 1:
+    targets = {s: (k, t * stage) for s, (k, t) in targets.items()}
+    print(f"（第{stage}段階：目標を表の{stage}倍として配分）")
 rem = {s: max(0, t - cnt.get(s, 0)) for s, (_, t) in targets.items()}
 # README の「## 優先」節の「- 教科名: 問数」は、その日の最低配分として扱う（ユーザーの要望など）
 prio, inprio = {}, False
@@ -37,9 +44,6 @@ for line in open(ROOT / "ops/README.md", encoding="utf-8"):
             prio[m.group(1)] = int(m.group(2))
 NO_LAW = {"養護教諭", "栄養教諭"}
 active = [s for s in rem if rem[s] > 0]
-if not active:
-    print("目標の合計に達しています。新規作成はせず、根拠の付け足し（3b）を行ってください。")
-    sys.exit(0)
 
 alloc = {s: min(rem[s], max(MIN, prio.get(s, 0))) for s in active}
 left = N - sum(alloc.values())
