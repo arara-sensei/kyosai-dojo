@@ -46,6 +46,7 @@ main{padding:16px}
 h2{font-size:17px;margin:0 0 10px;font-weight:900}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;min-height:44px;background:var(--card)}
+.tag.lv1{background:#e3f4e8;color:#1e7a3c}.tag.lv2{background:#fff4d6;color:#8a5a00}.tag.lv3{background:#fde4e4;color:#b3261e}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .btn{min-height:48px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;padding:10px 14px;width:100%}
@@ -152,7 +153,7 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const pct=(c,n)=>n?Math.round(c/n*100):0;
 const uniq=a=>[...new Set(a)];
 const view=document.getElementById("view");
-let kb="教職教養",subj="すべて",field="すべて",run=null,calMonth=new Date(),timerId=null,lastTerm="";
+let kb="教職教養",subj="すべて",field="すべて",lvl=0,theme="すべて",run=null,calMonth=new Date(),timerId=null,lastTerm="";
 const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return dkey(d)};
 Object.keys(S.wrong).forEach(id=>{if(!S.sr[id])S.sr[id]={lv:0,due:today()}});
 // 間隔反復：正解するたびに 1→3→7→14→30日後 に再出題。30日後も正解なら「定着」として卒業
@@ -181,7 +182,10 @@ function modal(h){document.getElementById("mbody").innerHTML=h;document.getEleme
 function closeModal(){document.getElementById("modal").classList.remove("on")}
 function inKb(){return Q.filter(q=>q.k===kb)}
 function inSubj(){const a=inKb();return subj==="すべて"?a:a.filter(q=>q.s===subj)}
-function pool(){const a=inSubj();return field==="すべて"?a:a.filter(q=>q.f===field)}
+const LV=["すべて","初級","中級","上級"],THEMES=["すべて","学習指導要領・答申","正誤問題"],LAWRE=/学習指導要領|答申|中央教育審議会|中教審/;
+function inTheme(q){return theme==="すべて"||(theme==="正誤問題"?q.t==="正誤":LAWRE.test(q.f)||LAWRE.test(q.q))}
+function pool(){return inSubj().filter(q=>(field==="すべて"||q.f===field)&&(!lvl||q.lv===lvl)&&inTheme(q))}
+function lvTag(q){return q.lv?`<span class="tag lv${q.lv}">${LV[q.lv]}</span>`:""}
 function chips(list,cur,attr){return `<div class="chips">${["すべて",...list].map(c=>`<button class="chip" data-${attr}="${esc(c)}" aria-pressed="${c===cur}">${esc(c)}${c==="すべて"?"":""}</button>`).join("")}</div>`}
 
 function newest(){const ds=Q.map(q=>q.d).filter(Boolean).sort();const d=ds[ds.length-1];return{d,list:d?Q.filter(q=>q.d===d):[]}}
@@ -202,6 +206,8 @@ function home(){const t=dayStats(today());
  <div class="card">
  ${kb==="専門教養"?`<h2>校種・教科</h2>${chips(subjects,subj,"s")}<div style="height:14px"></div>`:""}
  <h2>分野</h2>${chips(fields,field,"f")}
+ <h2 style="margin-top:14px">レベル</h2><div class="chips">${LV.map((c,i)=>`<button class="chip" data-lv="${i}" aria-pressed="${i===lvl}">${c}</button>`).join("")}</div>
+ <h2 style="margin-top:14px">テーマ・形式</h2><div class="chips">${THEMES.map(c=>`<button class="chip" data-th="${c}" aria-pressed="${c===theme}">${c}</button>`).join("")}</div>
  <p class="note" style="margin:10px 0 0">この条件の問題：<b>${pool().length}</b> 問</p>
  <h2 style="margin-top:14px">ランダム出題</h2><div class="row">${[5,10,20].map(n=>`<button class="btn" data-n="${n}">${n}問</button>`).join("")}</div></div>
  <div class="card"><h2>キーワードで探す</h2><form id="sf" class="sbox"><input id="sq" type="search" enterkeyhint="search" placeholder="例：学校保健安全法、ヘルバルト" value="${esc(lastTerm)}" aria-label="キーワード"><button class="btn" style="width:auto">検索</button></form></div>
@@ -218,6 +224,8 @@ function home(){const t=dayStats(today());
  view.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kb=b.dataset.k;subj="すべて";field="すべて";home()});
  view.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{subj=b.dataset.s;field="すべて";home()});
  view.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{field=b.dataset.f;home()});
+ view.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{lvl=+b.dataset.lv;home()});
+ view.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{theme=b.dataset.th;home()});
  view.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>start(shuffle(pool()).slice(0,+b.dataset.n),"練習"));
  document.getElementById("mMock").onclick=()=>start(shuffle(pool()).slice(0,20),"模試");
  document.getElementById("mWrong").onclick=()=>start(Q.filter(q=>S.wrong[q.id]),"復習");
@@ -232,9 +240,9 @@ function tick(){const el=document.getElementById("tm");if(!run||!run.end)return;
 function question(){const q=run.list[run.i],mock=run.mode==="模試",done=run.chosen!==null&&!mock;if(run.chosen===null&&!run.t0)run.t0=Date.now();
  view.innerHTML=`<div class="card"><div class="qtop"><button class="btn ghost" id="quit" style="width:auto;min-height:40px;padding:4px 12px">やめる</button><span>${run.mode}　${run.i+1} / ${run.list.length}</span>${mock?`<span class="timer" id="tm"></span>`:`<button class="star" id="bm" aria-pressed="${!!S.bm[q.id]}" aria-label="ブックマーク">${S.bm[q.id]?"★":"☆"}</button>`}</div>
  <div class="bar"><i style="width:${run.i/run.list.length*100}%"></i></div>
- <span class="tag">${esc(q.k==="専門教養"?q.s:q.k)}</span> <span class="tag sub">${esc(q.f)}</span><div class="qtext">${esc(q.q)}</div>
+ <span class="tag">${esc(q.k==="専門教養"?q.s:q.k)}</span> <span class="tag sub">${esc(q.f)}</span> ${lvTag(q)} ${q.t==="正誤"?'<span class="tag sub">正誤</span>':""}<div class="qtext">${esc(q.q)}</div>
  ${q.opts.map((o,k)=>{let c="";if(done){if(o===q.a)c="ok";else if(o===run.chosen)c="ng"}else if(mock&&o===run.chosen)c="sel";
-  return `<button class="opt ${c}" data-k="${k}" ${done?"disabled":""}><em>${"アイウエ"[k]}</em><span>${esc(o)}</span></button>`}).join("")}
+  return `<button class="opt ${c}" data-k="${k}" ${done?"disabled":""}><em>${(/(^|\n)\s*ア[　 ．.、:：]/.test(q.q)?"①②③④":"アイウエ")[k]}</em><span>${esc(o)}</span></button>`}).join("")}
  ${done?`<div class="verdict" style="color:var(${run.chosen===q.a?"--ok":"--ng"})">${run.chosen===q.a?"正解！":"不正解"}<small class="sec">解答時間 ${run.sec}秒</small></div><div class="exp">${esc(q.e)}${srcHtml(q)}</div><a class="rep" href="${reportUrl(q)}" target="_blank" rel="noopener">この問題のまちがいを報告する</a>`:""}
  ${done||(mock&&run.chosen!==null)?`<button class="btn ${run.i+1===run.list.length?"yel":""}" id="next">${run.i+1===run.list.length?"結果を見る":"次の問題へ"}</button>`:""}</div>`;
  if(mock)tick();

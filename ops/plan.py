@@ -72,6 +72,8 @@ for s in sorted(active, key=lambda s: -alloc[s]):
         need = min(need, a // 3)
         if need:
             note = f"うち学習指導要領 {need}問以上"
+    mix = f"レベル：初級{round(a*.2)}・中級{round(a*.4)}・上級{a-round(a*.2)-round(a*.4)}（目安）／うち正誤問題 {math.ceil(a*.2)}問以上"
+    note = (note + "　" if note else "") + mix
     fl = ", ".join(f"{f}{v}" for f, v in sorted(fields[s].items(), key=lambda kv: kv[1])) or "（まだなし）"
     out.append({"s": s, "now": cnt.get(s, 0), "target": t, "make": a, "law_min": note, "fields_few_first": fl})
     print(f"■ {s}：{a}問（現在 {cnt.get(s,0)}／目標 {t}）{('　' + note) if note else ''}\n   既存の分野（少ない順）：{fl}")
