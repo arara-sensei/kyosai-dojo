@@ -54,7 +54,7 @@ def main():
             texts.add(norm(x["q"]))
             by_ans[norm(x["a"])].append(norm(x["q"]))
             x["d"] = x.get("d") or TODAY  # 追加日（アプリの「今日の問題」に使う）
-            base.append({k: x[k] for k in ("k", "s", "f", "q", "a", "w", "e", "src", "lv", "t", "id", "d", "rv") if k in x})
+            base.append({k: x[k] for k in ("k", "s", "f", "q", "a", "w", "e", "src", "lv", "t", "id", "d", "rv", "ex") if k in x})
             added.append(x)
     json.dump(base, open(base_path, "w"), ensure_ascii=False, separators=(",", ":"))
     json.dump(rejected, open("rejected.json", "w"), ensure_ascii=False, indent=1)
