@@ -47,6 +47,10 @@ h2{font-size:17px;margin:0 0 10px;font-weight:900}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-size:15px;min-height:44px;background:var(--card)}
 .tag.lv1{background:#e3f4e8;color:#1e7a3c}.tag.lv2{background:#fff4d6;color:#8a5a00}.tag.lv3{background:#fde4e4;color:#b3261e}
+.chip[data-my]::before{content:"★ ";color:#f0b400}
+.lnk{color:var(--blue);text-decoration:underline;font-size:13px;min-height:32px;padding:0 2px}
+.rm .ph{font-weight:900;color:var(--blue)}.rm .goal{font-size:28px;font-weight:900;line-height:1.2}
+.rmlist li{list-style:none;border-left:4px solid var(--line);padding:6px 10px;margin:8px 0}.rmlist li.now{border-color:var(--yel);background:color-mix(in srgb,var(--yel) 12%,var(--card));border-radius:0 10px 10px 0}
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .btn{min-height:48px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700;padding:10px 14px;width:100%}
@@ -178,7 +182,7 @@ function renderCd(){const el=document.getElementById("cd");
  document.getElementById("setEx").onclick=openExam}
 function openExam(){modal(`<h2>試験日を設定</h2><input type="date" id="exd" value="${esc(S.exam)}"><div class="row" style="grid-template-columns:1fr 1fr"><button class="btn ghost" id="mc">閉じる</button><button class="btn" id="ms">保存</button></div>`);
  document.getElementById("mc").onclick=closeModal;
- document.getElementById("ms").onclick=()=>{S.exam=document.getElementById("exd").value;save();closeModal();renderCd()}}
+ document.getElementById("ms").onclick=()=>{S.exam=document.getElementById("exd").value;save();closeModal();renderCd();if(!run&&document.querySelector("[data-tab=home][aria-current=page]"))home()}}
 function modal(h){document.getElementById("mbody").innerHTML=h;document.getElementById("modal").classList.add("on")}
 function closeModal(){document.getElementById("modal").classList.remove("on")}
 function inKb(){return Q.filter(q=>q.k===kb)}
@@ -199,16 +203,16 @@ function newsCard(){const{d,list}=newest();if(!list.length)return "";
  <div class="row" style="grid-template-columns:1fr 1fr;margin-top:0"><button class="btn yel" id="new10">10問だけ解く</button><button class="btn ghost" id="newAll">全部解く</button></div></div>`}
 
 function home(){const t=dayStats(today());
- const subjects=kb==="専門教養"?uniq(inKb().map(q=>q.s)):[];
+ const sp=S.set.sp,subjects=kb==="専門教養"?uniq(inKb().map(q=>q.s)).sort((a,b)=>(b===sp)-(a===sp)):[];
  const fields=uniq(inSubj().map(q=>q.f));
  view.innerHTML=`<div class="card stats"><div><strong>${t.n}</strong><span>今日の解答数</span></div><div><strong>${t.n?pct(t.c,t.n)+"%":"—"}</strong><span>今日の正答率</span></div><div><strong>${streak()}</strong><span>連続学習日数</span></div></div>
- ${installCard()}${dueCard()}${newsCard()}
+ ${installCard()}${roadmapCard()}${dueCard()}${newsCard()}
  <div class="seg" role="tablist">${KUBUN.map(k=>`<button role="tab" data-k="${k}" aria-selected="${k===kb}">${k}<small>${Q.filter(q=>q.k===k).length}問</small></button>`).join("")}</div>
  <div class="card">
- ${kb==="専門教養"?`<h2>校種・教科</h2>${chips(subjects,subj,"s")}<div style="height:14px"></div>`:""}
+ ${kb==="専門教養"?`<h2>校種・教科</h2>${chips(subjects,subj,"s").replace(`data-s="${esc(sp)}"`,`data-s="${esc(sp)}" data-my="1"`)}${sp?"":`<p class="note" style="margin:8px 0 0">あなたの受験教科を設定すると、いちばん上に表示され、最初から選ばれた状態になります。<button class="lnk" id="setSp">受験教科を設定する</button></p>`}<div style="height:14px"></div>`:""}
  <h2>分野</h2>${chips(fields,field,"f")}
  <h2 style="margin-top:14px">レベル</h2><div class="chips">${LV.map((c,i)=>`<button class="chip" data-lv="${i}" aria-pressed="${i===lvl}">${c}</button>`).join("")}</div>
- <h2 style="margin-top:14px">テーマ・形式</h2><div class="chips">${THEMES.map(c=>`<button class="chip" data-th="${c}" aria-pressed="${c===theme}">${c}</button>`).join("")}</div>
+ <h2 style="margin-top:14px">テーマ・形式</h2><div class="chips">${THEMES.map(c=>`<button class="chip" data-tm="${c}" aria-pressed="${c===theme}">${c}</button>`).join("")}</div>
  <p class="note" style="margin:10px 0 0">この条件の問題：<b>${pool().length}</b> 問</p>
  <h2 style="margin-top:14px">ランダム出題</h2><div class="row">${[5,10,20].map(n=>`<button class="btn" data-n="${n}">${n}問</button>`).join("")}</div></div>
  <div class="card"><h2>キーワードで探す</h2><form id="sf" class="sbox"><input id="sq" type="search" enterkeyhint="search" placeholder="例：学校保健安全法、ヘルバルト" value="${esc(lastTerm)}" aria-label="キーワード"><button class="btn" style="width:auto">検索</button></form></div>
@@ -222,11 +226,14 @@ function home(){const t=dayStats(today());
  bindInstall();const dl=document.getElementById("due");if(dl)dl.onclick=()=>start(dueList().slice(0,20),"今日の復習");
  document.getElementById("sf").onsubmit=e=>{e.preventDefault();const t=document.getElementById("sq").value.trim();if(t)searchView(t)};
  const nw=newest();if(nw.list.length){document.getElementById("new10").onclick=()=>start(shuffle(nw.list).slice(0,10),"今日の問題");document.getElementById("newAll").onclick=()=>start(nw.list,"今日の問題")}
- view.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kb=b.dataset.k;subj="すべて";field="すべて";home()});
+ view.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{kb=b.dataset.k;subj=kb==="専門教養"&&S.set.sp&&Q.some(q=>q.s===S.set.sp)?S.set.sp:"すべて";field="すべて";home()});
+ const ss=document.getElementById("setSp");if(ss)ss.onclick=spPicker;const rm=document.getElementById("rmAll");if(rm)rm.onclick=roadmapView;
+ const rg=document.getElementById("rmGo");if(rg)rg.onclick=()=>{const ph=phase();lvl=ph.lv;theme="すべて";start(shuffle(pool()).slice(0,10),"練習")};
+ const re=document.getElementById("rmEx");if(re)re.onclick=openExam;
  view.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{subj=b.dataset.s;field="すべて";home()});
  view.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{field=b.dataset.f;home()});
  view.querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{lvl=+b.dataset.lv;home()});
- view.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{theme=b.dataset.th;home()});
+ view.querySelectorAll("[data-tm]").forEach(b=>b.onclick=()=>{theme=b.dataset.tm;home()});
  view.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>start(shuffle(pool()).slice(0,+b.dataset.n),"練習"));
  document.getElementById("mMock").onclick=()=>start(shuffle(pool()).slice(0,20),"模試");
  document.getElementById("mWrong").onclick=()=>start(Q.filter(q=>S.wrong[q.id]),"復習");
@@ -259,7 +266,7 @@ function srcHtml(q){return q.src?`<div class="src"><b>根拠</b>${esc(q.src)}</d
 function record(q,a){const ok=a===q.a,t=run.sec||0;run.ans.push({q,a,ok,t});S.log.push({d:today(),id:q.id,k:q.k,s:q.s,f:q.f,ok,t});
  srUpdate(q,ok);if(ok){if(run.mode==="復習"||run.mode==="今日の復習")delete S.wrong[q.id]}else S.wrong[q.id]=1;save()}
 function finish(){clearInterval(timerId);const a=run.ans,c=a.filter(x=>x.ok).length,total=run.mode==="模試"?run.list.length:a.length;
- view.innerHTML=`<div class="card" style="text-align:center"><span class="tag">${run.mode}の結果</span><div style="font-size:52px;font-weight:900;line-height:1.1;margin:10px 0;color:var(--blue)">${c}<small style="font-size:22px"> / ${total}</small></div><div>正答率 <b>${pct(c,total)}%</b>${a.length?`　1問あたり平均 <b>${Math.round(a.reduce((x,y)=>x+(y.t||0),0)/a.length)}秒</b>`:""}</div></div>
+ view.innerHTML=`<div class="card" style="text-align:center"><span class="tag">${run.mode}の結果</span><div style="font-size:52px;font-weight:900;line-height:1.1;margin:10px 0;color:var(--blue)">${c}<small style="font-size:22px"> / ${total}</small></div><div>正答率 <b>${pct(c,total)}%</b>${run.mode==="模試"&&daysLeft()!==null&&daysLeft()>=0?`<p class="note" style="margin:4px 0 0">${phase().name}の目標 ${phase().goal}%（${total}問中${Math.ceil(total*phase().goal/100)}問）→ ${c>=Math.ceil(total*phase().goal/100)?"<b style='color:var(--ok)'>達成！</b>":`あと${Math.ceil(total*phase().goal/100)-c}問`}</p>`:""}${a.length?`　1問あたり平均 <b>${Math.round(a.reduce((x,y)=>x+(y.t||0),0)/a.length)}秒</b>`:""}</div></div>
  <div class="card"><h2>ふり返り</h2><ol class="list">${a.map(x=>`<li><span style="color:var(${x.ok?"--ok":"--ng"});font-weight:900">${x.ok?"○":"×"}</span> ${esc(x.q.q.slice(0,40))}…<br><small class="note">正解：${esc(x.q.a)}${x.ok?"":"　／　あなた："+esc(x.a)}</small>${run.mode==="模試"&&!x.ok?`<div class="exp">${expHtml(x.q.e)}${srcHtml(x.q)}</div>`:""}</li>`).join("")}</ol>
  <button class="btn" id="back">ホームへ</button></div>`;run=null;
  document.getElementById("back").onclick=()=>go("home");window.scrollTo(0,0)}
@@ -322,6 +329,36 @@ function links(){
  ${LINKS.map(([n,t,u,d])=>`<div class="card"><span class="tag">${esc(n)}</span><div style="font-weight:700;margin:8px 0 2px">${esc(t)}</div><p class="note" style="margin:0 0 10px">${esc(d)}</p><a class="btn ghost" href="${esc(u)}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">公式ページを開く</a></div>`).join("")}
  <p class="note" style="margin:8px 4px">掲載先のページは各自治体が管理しており、予告なく移動・削除されることがあります。</p>`}
 
+// ---- 学習ロードマップ（試験日までの残り日数から、時期・目標正答率・おすすめを出す）
+const PH=[
+ {from:181,name:"基礎固め期",goal:60,lv:1,todo:"初級を中心に、教職・一般・専門の全分野をひととおり解きましょう。まちがえた問題は「今日の復習」で定着させます。"},
+ {from:91,name:"実力養成期",goal:70,lv:2,todo:"中級を中心に。専門教養と「学習指導要領・答申」を毎日少しずつ。苦手分野は分析タブで確認。"},
+ {from:31,name:"実戦期",goal:80,lv:3,todo:"上級と正誤問題で本番の形に慣れましょう。週に1〜2回は模試モードで時間を計って。"},
+ {from:0,name:"直前期",goal:85,lv:0,todo:"新しい問題より、今日の復習・間違えた問題・ブックマークを優先。模試モードで時間配分を最終確認。"}];
+function daysLeft(){return S.exam?Math.ceil((new Date(S.exam+"T00:00:00")-new Date(today()+"T00:00:00"))/864e5):null}
+function phase(n){n=n??daysLeft();return PH.find(p=>n>=p.from)||PH[PH.length-1]}
+function recent(days,lvOnly){const from=addDays(-days+1);const l=S.log.filter(x=>x.d>=from&&(!lvOnly||(BY[x.id]&&BY[x.id].lv===lvOnly)));return{n:l.length,p:pct(l.filter(x=>x.ok).length,l.length)}}
+function roadmapCard(){const n=daysLeft();
+ if(n===null)return `<div class="card rm"><h2>学習ロードマップ</h2><p class="note" style="margin:0 0 10px">試験日を設定すると、残り日数に合わせて「今の時期の目標点」と「やること」を表示します。</p><button class="btn ghost" id="rmEx">試験日を設定する</button></div>`;
+ if(n<0)return "";
+ const ph=phase(n),r=recent(14),ok=r.n>=20&&r.p>=ph.goal;
+ return `<div class="card rm"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">学習ロードマップ</h2><span class="note">残り${n}日</span></div>
+ <p style="margin:6px 0 2px">今は <span class="ph">${ph.name}</span>　目標正答率 <b>${ph.goal}%</b>（模試20問なら${Math.ceil(ph.goal/5)}問）</p>
+ <div class="an" style="grid-template-columns:7.5em minmax(0,1fr) 3.5em"><span>直近2週間</span><div class="m"><i style="width:${r.p}%;background:var(${ok?"--ok":r.p>=ph.goal-10?"--blue":"--ng"})"></i></div><span>${r.n?r.p+"%":"—"}</span></div>
+ <p class="note" style="margin:0 0 10px">${r.n<20?"20問以上解くと、目標との差がわかります。":ok?"目標に届いています。この調子で、次の時期の目標も見てみましょう。":`目標まであと${ph.goal-r.p}ポイント。`}${ph.todo}</p>
+ <div class="row" style="grid-template-columns:1fr 1fr;margin-top:0"><button class="btn" id="rmGo">${ph.lv?LV[ph.lv]+"を10問":"10問解く"}</button><button class="btn ghost" id="rmAll">全体を見る</button></div></div>`}
+function roadmapView(){const n=daysLeft(),cur=phase(n);
+ const dt=k=>{const d=new Date(S.exam+"T00:00:00");d.setDate(d.getDate()-k);return `${d.getMonth()+1}/${d.getDate()}`};
+ modal(`<h2>学習ロードマップ</h2><p class="note" style="margin:0">試験日 ${esc(S.exam.replace(/-/g,"/"))}（残り${n}日）から逆算した目安です。</p>
+ <ul class="rmlist" style="padding:0">${PH.map((p,i)=>`<li class="${p===cur?"now":""}"><b>${p.name}</b>　<span class="note">${i===0?`${dt(p.from)}まで（残り${p.from}日以上）`:`${dt(PH[i-1].from-1)}〜（残り${PH[i-1].from-1}〜${p.from}日）`}</span><br>目標正答率 <b>${p.goal}%</b>（模試20問なら${Math.ceil(p.goal/5)}問）${p.lv?`・中心は${LV[p.lv]}`:""}<br><small>${p.todo}</small></li>`).join("")}</ul>
+ <p class="note">目標は、このアプリで解いたときの正答率の目安です。本番の合格点は自治体や年度・倍率によって変わるので、受験先の募集要項や過去の結果もあわせて確認してください。</p>
+ <button class="btn" id="mc">閉じる</button>`);document.getElementById("mc").onclick=closeModal}
+function spPicker(){const list=uniq(Q.filter(q=>q.k==="専門教養").map(q=>q.s));
+ modal(`<h2>あなたの受験教科</h2><p class="note" style="margin:0 0 10px">専門教養で、この教科がいちばん上に表示され、最初から選ばれた状態になります。あとから設定（右上の歯車）で変えられます。</p>
+ <div class="chips">${["設定しない",...list].map(c=>`<button class="chip" data-sp="${esc(c)}" aria-pressed="${(S.set.sp||"設定しない")===c}">${esc(c)}</button>`).join("")}</div>
+ <button class="btn ghost" id="mc" style="margin-top:14px">閉じる</button>`);
+ document.querySelectorAll("#mbody [data-sp]").forEach(b=>b.onclick=()=>{S.set.sp=b.dataset.sp==="設定しない"?"":b.dataset.sp;save();if(kb==="専門教養")subj=S.set.sp||"すべて";closeModal();if(!run)home()});
+ document.getElementById("mc").onclick=closeModal}
 function dueCard(){const n=dueList().length;if(!n)return "";
  return `<div class="card due"><div><h2 style="margin:0">今日の復習 <b>${n}</b>問</h2><p class="note" style="margin:2px 0 0">忘れかけた問題を、いま解き直すと定着します</p></div><button class="btn" id="due" style="width:auto">復習する</button></div>`}
 
@@ -342,14 +379,15 @@ function searchView(term){lastTerm=term;const ws=term.normalize("NFKC").toLowerC
 const ZS=[["小さめ",.9],["標準",1],["大きめ",1.15],["特大",1.3]],TH=[["自動","auto"],["ライト","light"],["ダーク","dark"]];
 function openSettings(){modal(`<h2>設定</h2>
  <h3 class="mh">文字の大きさ</h3><div class="chips">${ZS.map(([l,z])=>`<button class="chip" data-z="${z}" aria-pressed="${S.set.z===z}">${l}</button>`).join("")}</div>
+ <h3 class="mh">あなたの受験教科（専門）</h3><button class="btn ghost" id="sp">${S.set.sp?esc(S.set.sp)+"（変更する）":"設定する"}</button>
  <h3 class="mh">画面の色</h3><div class="chips">${TH.map(([l,t])=>`<button class="chip" data-th="${t}" aria-pressed="${S.set.theme===t}">${l}</button>`).join("")}</div>
  <h3 class="mh">学習記録の引き継ぎ</h3><p class="note" style="margin:0 0 8px">機種変更のときや、ほかの端末でも続けたいときに使います。</p>
  <div class="row" style="grid-template-columns:1fr 1fr;margin-top:0"><button class="btn ghost" id="ex">書き出す</button><button class="btn ghost" id="im">読み込む</button></div>
  ${standalone()?"":`<h3 class="mh">ホーム画面に追加</h3><button class="btn ghost" id="ig">追加のしかたを見る</button>`}
  <button class="btn" id="mc" style="margin-top:16px">閉じる</button>`);
  document.querySelectorAll("[data-z]").forEach(b=>b.onclick=()=>{S.set.z=+b.dataset.z;save();applySet();openSettings()});
- document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{S.set.theme=b.dataset.th;save();applySet();openSettings()});
- document.getElementById("ex").onclick=exportView;document.getElementById("im").onclick=importView;
+ document.querySelectorAll("#mbody [data-th]").forEach(b=>b.onclick=()=>{S.set.theme=b.dataset.th;save();applySet();openSettings()});
+ document.getElementById("sp").onclick=spPicker;document.getElementById("ex").onclick=exportView;document.getElementById("im").onclick=importView;
  const ig=document.getElementById("ig");if(ig)ig.onclick=installGuide;
  document.getElementById("mc").onclick=closeModal}
 

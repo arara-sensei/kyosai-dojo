@@ -1,7 +1,7 @@
 // 教員採用試験アプリ〜あらら先生：オフライン対応
 // 画面（index.html など）はキャッシュを先に使い、裏で新しい版を取りに行く。
 // 問題データ（questions.json）は通信を先に使い、つながらないときだけキャッシュを使う。
-const VER = "dojo-v6";
+const VER = "dojo-v7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png"];
 
