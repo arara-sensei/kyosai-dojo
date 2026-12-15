@@ -9,7 +9,7 @@
 import json, re, sys, math, collections, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-N = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
+N = int(sys.argv[1]) if len(sys.argv) > 1 else 500
 MIN = 10
 LAW_SHARE = 0.15  # 専門教科の学習指導要領の割合の目安
 
